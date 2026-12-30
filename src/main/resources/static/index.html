@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Chat - Ingia</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 30px; border-radius: 10px; width: 320px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+    h2 { text-align: center; color: #1a73e8; margin-top: 0; }
+    input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    button { width: 100%; padding: 10px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+    p { text-align: center; font-size: 14px; }
+    #msg { color: red; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Team Chat</h2>
+    <input type="text" id="username" placeholder="Jina la mtumiaji">
+    <input type="password" id="password" placeholder="Nenosiri">
+    <button onclick="loginUser()">Login</button>
+    <p id="msg"></p>
+    <p>you have accont? <a href="register.html">Register</a></p>
+  </div>
+
+  <script>
+    async function loginUser() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        sessionStorage.setItem('username', data.username);
+        window.location.href = 'rooms.html';
+      } else {
+        document.getElementById('msg').textContent = data.message;
+      }
+    }
+  </script>
+</body>
+</html>

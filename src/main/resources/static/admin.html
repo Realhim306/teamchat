@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Chat - Admin</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; }
+    .card { background: #fff; padding: 30px; border-radius: 10px; width: 320px; margin: 80px auto; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+    h2 { text-align: center; color: #1a73e8; margin-top: 0; }
+    input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    button { padding: 8px 14px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button.del { background: #d93025; }
+    .full { width: 100%; padding: 10px; font-size: 16px; }
+    #err { color: red; text-align: center; font-weight: bold; }
+    .top { background: #1a73e8; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; }
+    .top a { color: #fff; }
+    .wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
+    .stats { display: flex; gap: 12px; margin-bottom: 16px; }
+    .stat { flex: 1; background: #fff; padding: 16px; border-radius: 10px; text-align: center; box-shadow: 0 1px 5px rgba(0,0,0,.1); }
+    .stat b { display: block; font-size: 28px; color: #1a73e8; }
+    table { width: 100%; background: #fff; border-collapse: collapse; border-radius: 10px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 1px 5px rgba(0,0,0,.1); }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #e8f0fe; }
+  </style>
+</head>
+<body>
+  <div id="loginBox" class="card">
+    <h2>Admin</h2>
+    <input id="u" placeholder="Jina la admin">
+    <input id="p" type="password" placeholder="Nenosiri">
+    <button class="full" onclick="login()">Ingia</button>
+    <p id="err"></p>
+  </div>
+
+  <div id="panel" style="display:none">
+    <div class="top"><b>Admin Panel</b><a href="#" onclick="logout(); return false;">Toka</a></div>
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat"><b id="statUsers">0</b>Watumiaji</div>
+        <div class="stat"><b id="statMessages">0</b>Ujumbe</div>
+      </div>
+
+      <h3>Watumiaji</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Jina</th><th></th></tr></thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+
+      <h3>Vyumba</h3>
+      <table>
+        <thead><tr><th>Chumba</th><th>Ujumbe</th><th></th></tr></thead>
+        <tbody id="roomsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let token = sessionStorage.getItem('adminToken');
+
+    function cell(text) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      return td;
+    }
+
+    function delButton(label, action) {
+      const td = document.createElement('td');
+      const b = document.createElement('button');
+      b.className = 'del';
+      b.textContent = label;
+      b.onclick = action;
+      td.appendChild(b);
+      return td;
+    }
+
+    function showLogin() {
+      document.getElementById('loginBox').style.display = 'block';
+      document.getElementById('panel').style.display = 'none';
+    }
+
+    function showPanel() {
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('panel').style.display = 'block';
+      load();
+    }
+
+    function logout() {
+      sessionStorage.removeItem('adminToken');
+      token = null;
+      showLogin();
+    }
+
+    async function api(path, options) {
+      options = options || {};
+      options.headers = Object.assign({ 'X-Admin-Token': token || '' }, options.headers || {});
+      const res = await fetch('/api/admin' + path, options);
+      if (res.status === 401) { logout(); throw new Error('Haujaidhinishwa'); }
+      return res;
+    }
+
+    async function login() {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('u').value,
+          password: document.getElementById('p').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('err').textContent = data.message; return; }
+      token = data.token;
+      sessionStorage.setItem('adminToken', token);
+      document.getElementById('err').textContent = '';
+      document.getElementById('p').value = '';
+      showPanel();
+    }
+
+    async function load() {
+      const stats = await (await api('/stats')).json();
+      document.getElementById('statUsers').textContent = stats.users;
+      document.getElementById('statMessages').textContent = stats.messages;
+
+      const users = await (await api('/users')).json();
+      const usersBody = document.getElementById('usersBody');
+      usersBody.replaceChildren();
+      users.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.append(cell(u.id), cell(u.username), delButton('Futa', () => delUser(u.id, u.username)));
+        usersBody.appendChild(tr);
+      });
+
+      const rooms = await (await api('/rooms')).json();
+      const roomsBody = document.getElementById('roomsBody');
+      roomsBody.replaceChildren();
+      rooms.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.append(cell('#' + r.room), cell(r.count), delButton('Futa ujumbe', () => clearRoom(r.room)));
+        roomsBody.appendChild(tr);
+      });
+    }
+
+    async function delUser(id, name) {
+      if (!confirm('Futa mtumiaji "' + name + '"?')) return;
+      await api('/users/' + id, { method: 'DELETE' });
+      load();
+    }
+
+    async function clearRoom(room) {
+      if (!confirm('Futa ujumbe wote wa chumba #' + room + '?')) return;
+      await api('/rooms/' + encodeURIComponent(room) + '/messages', { method: 'DELETE' });
+      load();
+    }
+
+    if (token) { showPanel(); }
+  </script>
+</body>
+</html>

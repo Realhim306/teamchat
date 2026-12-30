@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Chat • Video Meeting</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    :root {
+      --bg-main: #f5f7fb;
+      --bg-surface: #ffffff;
+      --bg-soft: #eef2ff;
+      --border-subtle: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-muted: #64748b;
+      --brand-gradient: linear-gradient(135deg, #7c3aed 0%, #4f46e5 55%, #2563eb 100%);
+      --accent-green: #16a34a;
+      --accent-green-soft: #dcfce7;
+      --danger: #dc2626;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .call-header {
+      margin: 12px 14px 0;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: var(--brand-gradient);
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.16);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .circle-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .room-pill {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Stage */
+    .stage-wrap {
+      flex: 1;
+      margin: 12px 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .main-stage {
+      flex: 1;
+      background: #0f172a;
+      border-radius: 18px;
+      border: 2px solid #c7d2fe;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 160px;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #0f172a;
+    }
+
+    #localVideo {
+      display: none;
+    }
+
+    .stage-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 6;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .timer-badge {
+      background: var(--accent-green-soft);
+      color: var(--accent-green);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .status-chip {
+      background: rgba(15, 23, 42, 0.72);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #f8fafc;
+    }
+
+    .local-tag {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 6;
+      background: rgba(15, 23, 42, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #ffffff;
+    }
+
+    .pre-join {
+      text-align: center;
+      padding: 20px;
+      z-index: 4;
+      color: #ffffff;
+    }
+
+    .avatar-circle {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: var(--brand-gradient);
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .start-btn {
+      margin-top: 14px;
+      padding: 11px 24px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Remote grid */
+    .remote-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      max-height: 32%;
+      overflow-y: auto;
+    }
+
+    .peer-tile {
+      position: relative;
+      background: #1e293b;
+      border-radius: 14px;
+      overflow: hidden;
+      height: 128px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .peer-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .peer-label {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    /* Toast & Reactions */
+    .toast-notice {
+      display: none;
+      margin: 8px 14px 0;
+      background: var(--bg-soft);
+      border: 1px solid #c7d2fe;
+      color: #3730a3;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .reactions-bar {
+      display: flex;
+      justify-content: space-around;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      margin: 8px 14px 0;
+      padding: 8px;
+      border-radius: 14px;
+      font-size: 20px;
+    }
+
+    .reactions-bar span {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Bottom controls */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      margin: 10px 14px 14px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    .ctrl-btn {
+      flex: 1;
+      height: 46px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .ctrl-btn.off {
+      background: #fee2e2;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.end-call {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    .btn-chat {
+      height: 46px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--brand-gradient);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .chat-badge {
+      background: var(--accent-green-soft);
+      color: var(--accent-green);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .chat-badge.show {
+      display: inline-block;
+    }
+
+    /* Slide-over meeting chat drawer */
+    .meeting-chat-panel {
+      position: fixed;
+      top: 0;
+      right: -360px;
+      width: 340px;
+      max-width: 92vw;
+      height: 100vh;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      transition: right 0.22s ease;
+      z-index: 2000;
+      box-shadow: -10px 0 28px rgba(15, 23, 42, 0.14);
+    }
+
+    .meeting-chat-panel.open {
+      right: 0;
+    }
+
+    .chat-header {
+      padding: 14px 16px;
+      background: var(--brand-gradient);
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .chat-close {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-msg {
+      padding: 9px 12px;
+      border-radius: 12px;
+      max-width: 86%;
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .chat-msg.me {
+      align-self: flex-end;
+      background: #ede9fe;
+      color: #1e1b4b;
+      border: 1px solid #ddd6fe;
+    }
+
+    .chat-msg.other {
+      align-self: flex-start;
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .chat-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid var(--border-subtle);
+      background: #ffffff;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .chat-input-row input:focus {
+      border-color: #4f46e5;
+    }
+
+    .chat-input-row button {
+      background: var(--accent-green);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="call-header">
+    <div class="header-left">
+      <a href="rooms.html" class="circle-btn" title="Rudi kwenye rooms">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div class="room-pill" id="who">Chumba</div>
+    </div>
+    <button type="button" class="circle-btn" id="shareBtn" onclick="toggleShare()" disabled title="Shiriki skrini">
+      <i class="bi bi-display"></i>
+    </button>
+  </header>
+
+  <main class="stage-wrap">
+    <section class="main-stage">
+      <div class="stage-top-left">
+        <div class="timer-badge" id="callTimer">00:00</div>
+        <div class="status-chip" id="status">Inaunganisha...</div>
+      </div>
+
+      <video id="localVideo" autoplay muted playsinline></video>
+      <div class="local-tag" id="localTag" style="display: none;">Wewe</div>
+
+      <div class="pre-join" id="preJoin">
+        <div class="avatar-circle" id="myInitial">?</div>
+        <div id="myNameText">Tayari kujiunga</div>
+        <button type="button" class="start-btn" id="startBtn" onclick="startCall()">Anza Video</button>
+      </div>
+    </section>
+
+    <section class="remote-grid" id="remoteGrid"></section>
+  </main>
+
+  <div class="toast-notice" id="toastNotice"></div>
+
+  <div class="reactions-bar">
+    <span onclick="sendReaction('🎉')">🎉</span>
+    <span onclick="sendReaction('👏')">👏</span>
+    <span onclick="sendReaction('😂')">😂</span>
+    <span onclick="sendReaction('😮')">😮</span>
+    <span onclick="sendReaction('😢')">😢</span>
+  </div>
+
+  <div class="controls-bar">
+    <button type="button" class="ctrl-btn" id="camBtn" onclick="toggleCam()" disabled title="Kamera">
+      <i class="bi bi-camera-video-fill"></i>
+    </button>
+    <button type="button" class="ctrl-btn" id="micBtn" onclick="toggleMic()" disabled title="Maikrofoni">
+      <i class="bi bi-mic-fill"></i>
+    </button>
+    <button type="button" class="ctrl-btn end-call" id="endBtn" onclick="endCall()" title="Maliza">
+      <i class="bi bi-telephone-x-fill"></i>
+    </button>
+    <button type="button" id="toggleChatBtn" class="btn-chat">
+      <i class="bi bi-chat-dots-fill"></i>
+      <span>Chat</span>
+      <span id="chatUnreadBadge" class="chat-badge">0</span>
+    </button>
+  </div>
+
+  <aside id="meetingChatPanel" class="meeting-chat-panel" aria-label="Meeting Chat">
+    <div class="chat-header">
+      <span>Meeting Chat</span>
+      <button type="button" id="closeChatBtn" class="chat-close">&times;</button>
+    </div>
+    <div id="meetingMessages" class="chat-messages"></div>
+    <form id="meetingChatForm" class="chat-input-row">
+      <input id="meetingChatInput" type="text" placeholder="Andika ujumbe..." autocomplete="off" />
+      <button type="submit">Tuma</button>
+    </form>
+  </aside>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const urlUser = params.get("user");
+    if (urlUser) sessionStorage.setItem("username", urlUser);
+    const user = sessionStorage.getItem("username") || localStorage.getItem("username") || "Guest";
+
+    const room = params.get("room") || sessionStorage.getItem("room") || "general";
+    sessionStorage.setItem("room", room);
+
+    const myId = Math.random().toString(36).slice(2, 10);
+
+    const localVideo = document.getElementById("localVideo");
+    const remoteGrid = document.getElementById("remoteGrid");
+    const statusEl = document.getElementById("status");
+    const camBtn = document.getElementById("camBtn");
+    const micBtn = document.getElementById("micBtn");
+    const shareBtn = document.getElementById("shareBtn");
+    const toastEl = document.getElementById("toastNotice");
+
+    const chatPanel = document.getElementById("meetingChatPanel");
+    const toggleChatBtn = document.getElementById("toggleChatBtn");
+    const closeChatBtn = document.getElementById("closeChatBtn");
+    const chatForm = document.getElementById("meetingChatForm");
+    const chatInput = document.getElementById("meetingChatInput");
+    const chatMessages = document.getElementById("meetingMessages");
+    const chatBadge = document.getElementById("chatUnreadBadge");
+
+    let unreadCount = 0;
+
+    const proto = location.protocol === "https:" ? "wss://" : "ws://";
+    const ws = new WebSocket(`${proto}${location.host}/signal?room=${encodeURIComponent(room)}`);
+    const rtcConfig = {iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+    const peers = new Map();
+    const peerQueues = new Map();
+    let localStream = null;
+    let screenStream = null;
+    let timerInterval = null;
+    let seconds = 0;
+
+    function updateHeader() {
+      const count = peers.size + (localStream ? 1 : 0);
+      document.getElementById("who").textContent = `${user} • #${room} (${count})`;
+    }
+
+    document.getElementById("myInitial").textContent = (user || "?").charAt(0).toUpperCase();
+    document.getElementById("myNameText").textContent = user;
+    updateHeader();
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toastEl.style.display = "none";
+      }, 3500);
+    }
+
+    function send(obj, to = null) {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      const payload = { ...obj, from: myId, id: myId, name: user };
+      if (to) payload.to = to;
+      ws.send(JSON.stringify(payload));
+    }
+
+    function sendReaction(emoji) {
+      showToast(`${user}: ${emoji}`);
+      send({ type: "reaction", emoji });
+    }
+
+    /* In-meeting chat */
+    function setChatOpen(open) {
+      chatPanel.classList.toggle("open", open);
+      if (open) {
+        unreadCount = 0;
+        chatBadge.textContent = "0";
+        chatBadge.classList.remove("show");
+        chatInput.focus();
+      }
+    }
+
+    toggleChatBtn.addEventListener("click", () => {
+      setChatOpen(!chatPanel.classList.contains("open"));
+    });
+
+    closeChatBtn.addEventListener("click", () => setChatOpen(false));
+
+    function appendMeetingMessage(sender, text, timeStr, isMe) {
+      const item = document.createElement("div");
+      item.className = `chat-msg ${isMe ? "me" : "other"}`;
+
+      const meta = document.createElement("div");
+      meta.className = "chat-meta";
+      meta.textContent = `${sender} • ${timeStr}`;
+
+      const body = document.createElement("div");
+      body.textContent = text;
+
+      item.append(meta, body);
+      chatMessages.appendChild(item);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      if (!isMe && !chatPanel.classList.contains("open")) {
+        unreadCount += 1;
+        chatBadge.textContent = String(unreadCount);
+        chatBadge.classList.add("show");
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      const timeStr = new Date().toTimeString().slice(0, 5);
+      appendMeetingMessage(user, text, timeStr, true);
+      send({ type: "chat", text, time: timeStr });
+      chatInput.value = "";
+    });
+
+    /* WebRTC peers */
+    function ensureTile(peerId, name) {
+      let tile = document.getElementById(`tile-${peerId}`);
+      if (!tile) {
+        tile = document.createElement("div");
+        tile.className = "peer-tile";
+        tile.id = `tile-${peerId}`;
+
+        const vid = document.createElement("video");
+        vid.autoplay = true;
+        vid.playsInline = true;
+        vid.id = `vid-${peerId}`;
+
+        const lbl = document.createElement("div");
+        lbl.className = "peer-label";
+        lbl.id = `lbl-${peerId}`;
+        lbl.textContent = name || "Mshiriki";
+
+        tile.append(vid, lbl);
+        remoteGrid.appendChild(tile);
+      } else if (name) {
+        const lbl = document.getElementById(`lbl-${peerId}`);
+        if (lbl) lbl.textContent = name;
+      }
+      return tile;
+    }
+
+    function removePeer(peerId, name) {
+      const entry = peers.get(peerId);
+      if (entry?.pc) entry.pc.close();
+      peers.delete(peerId);
+      peerQueues.delete(peerId);
+      document.getElementById(`tile-${peerId}`)?.remove();
+      updateHeader();
+      if (name) statusEl.textContent = `${name} ameondoka.`;
+    }
+
+    function getOrCreatePeer(peerId, name) {
+      const existing = peers.get(peerId);
+      if (existing) {
+        if (name) {
+          existing.name = name;
+          ensureTile(peerId, name);
+        }
+        return existing.pc;
+      }
+
+      const tile = ensureTile(peerId, name);
+      const pc = new RTCPeerConnection(rtcConfig);
+      const activeStream = screenStream || localStream;
+      activeStream?.getTracks().forEach((t) => pc.addTrack(t, activeStream));
+
+      pc.ontrack = (e) => {
+        const vid = document.getElementById(`vid-${peerId}`);
+        if (vid && e.streams[0]) {
+           vid.srcObject = e.streams[0];
+           vid.play().catch(()=>{});
+        }
+      };
+      pc.oniceconnectionstatechange = () => {
+        statusEL.textContent = '${name || "Mshiriki"}: ${pc.iceConnectionState}';
+      };
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) send({ type: "candidate", candidate: e.candidate }, peerId);
+      };
+
+      peers.set(peerId, { pc, name: name || "Mshiriki", tile });
+      updateHeader();
+      return pc;
+    }
+
+    async function startCall() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } catch (err) {
+        statusEl.textContent = `Kamera au maikrofoni imeshindwa: ${err.name}`;
+        return;
+      }
+
+      document.getElementById("preJoin").style.display = "none";
+      localVideo.srcObject = localStream;
+      localVideo.style.display = "block";
+      document.getElementById("localTag").style.display = "block";
+      statusEl.textContent = "Inasubiri washiriki...";
+
+      document.getElementById("startBtn").disabled = true;
+      camBtn.disabled = false;
+      micBtn.disabled = false;
+      shareBtn.disabled = false;
+      updateHeader();
+
+      const timerEl = document.getElementById("callTimer");
+      timerEl.style.display = "inline-block";
+      timerInterval = setInterval(() => {
+        seconds += 1;
+        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const s = String(seconds % 60).padStart(2, "0");
+        timerEl.textContent = `${m}:${s}`;
+      }, 1000);
+
+      send({ type: "join" });
+      send({ type: "ready" });
+    }
+
+    function toggleCam() {
+      const track = localStream?.getVideoTracks()[0];
+      if (!track) return;
+      track.enabled = !track.enabled;
+      camBtn.classList.toggle("off", !track.enabled);
+      camBtn.innerHTML = track.enabled
+        ? '<i class="bi bi-camera-video-fill"></i>'
+        : '<i class="bi bi-camera-video-off-fill"></i>';
+    }
+
+    function toggleMic() {
+      const track = localStream?.getAudioTracks()[0];
+      if (!track) return;
+      track.enabled = !track.enabled;
+      micBtn.classList.toggle("off", !track.enabled);
+      micBtn.innerHTML = track.enabled
+        ? '<i class="bi bi-mic-fill"></i>'
+        : '<i class="bi bi-mic-mute-fill"></i>';
+    }
+
+    async function replaceVideoTrack(newTrack) {
+      for (const { pc } of peers.values()) {
+        const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (sender) await sender.replaceTrack(newTrack);
+      }
+    }
+
+    async function toggleShare() {
+      if (screenStream) {
+        stopShare();
+        return;
+      }
+      if (!localStream) return;
+
+      try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      } catch (err) {
+        statusEl.textContent = `Kushiriki skrini kumeshindwa: ${err.name}`;
+        return;
+      }
+
+      const screenTrack = screenStream.getVideoTracks()[0];
+      await replaceVideoTrack(screenTrack);
+      localVideo.srcObject = new MediaStream([screenTrack]);
+      shareBtn.classList.add("off");
+      statusEl.textContent = "Unashiriki skrini yako.";
+      screenTrack.onended = stopShare;
+    }
+
+    async function stopShare() {
+      if (!screenStream) return;
+      screenStream.getTracks().forEach((t) => t.stop());
+      screenStream = null;
+      const camTrack = localStream?.getVideoTracks()[0];
+      if (camTrack) await replaceVideoTrack(camTrack);
+      localVideo.srcObject = localStream;
+      shareBtn.classList.remove("off");
+      statusEl.textContent = `Waliounganishwa: ${peers.size}`;
+    }
+
+    function endCall() {
+      send({ type: "leave" });
+      stopShare();
+      localStream?.getTracks().forEach((t) => t.stop());
+      for (const peerId of Array.from(peers.keys())) removePeer(peerId);
+      clearInterval(timerInterval);
+      try { ws.close(); } catch (e) {}
+      location.href = "rooms.html";
+    }
+
+    async function flushQueue(peerId, pc) {
+      const q = peerQueues.get(peerId) || [];
+      while (q.length) {
+        const cand = q.shift();
+        try { await pc.addIceCandidate(cand); } catch (e) {}
+      }
+      peerQueues.set(peerId, q);
+    }
+
+    async function handle(m) {
+      if (m.type === "chat") {
+        appendMeetingMessage(
+          m.name || "Mshiriki",
+          m.text || "",
+          m.time || new Date().toTimeString().slice(0, 5),
+          false
+        );
+        return;
+      }
+
+      const peerId = m.from || m.id;
+      if (!peerId || peerId === myId) return;
+      if (m.to && m.to !== myId) return;
+
+      if (m.type === "reaction") {
+        showToast(`${m.name || "Mshiriki"}: ${m.emoji}`);
+        return;
+      }
+
+      if (m.type === "leave") {
+        removePeer(peerId, m.name);
+        return;
+      }
+
+      if (m.type === "join" || m.type === "ready") {
+        if (!localStream) return;
+        const pc = getOrCreatePeer(peerId, m.name);
+        if (m.type === "join") send({ type: "ready" }, peerId);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        send({ type: "offer", sdp: pc.localDescription }, peerId);
+        return;
+      }
+
+      if (m.type === "offer") {
+        const pc = getOrCreatePeer(peerId, m.name);
+        await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+        await flushQueue(peerId, pc);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        send({ type: "answer", sdp: pc.localDescription }, peerId);
+        return;
+      }
+
+     let signalChain = Promise.resolve();
+
+    if (m.type === "answer") {
+      const pc = getOrCreatePeer(peerId, m.name);
+      if (pc.signalingState !== "have-local-offer") {
+        return;
+      }
+      await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+      await flushQueue(peerId, pc);
+      return;
+    }
+
+    if (m.type === "candidate" && m.candidate) {
+      const pc = getOrCreatePeer(peerId, m.name);
+      if (pc.remoteDescription) {
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(m.candidate));
+        } catch (err) {}
+      } else {
+        const q = peerQueues.get(peerId) || [];
+        q.push(new RTCIceCandidate(m.candidate));
+        peerQueues.set(peerId, q);
+      }
+    }
+  }
+
+  ws.onopen = () => {
+    statusEl.textContent = "Imeunganishwa. Bonyeza Anza Video.";
+  };
+
+  ws.onmessage = (e) => {
+    signalChain = signalChain
+      .then(() => handle(JSON.parse(e.data)))
+      .catch((err) => console.error("Signaling error:", err));
+  };
+
+    ws.onclose = () => {
+      statusEl.textContent = "Muunganisho wa signaling umefungwa.";
+    };
+  </script>
+</body>
+</html>
